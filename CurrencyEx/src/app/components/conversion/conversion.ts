@@ -1,105 +1,93 @@
 import { Component } from '@angular/core';
-import { ConversionService } from '../../services/conversion-service/conversion-service';
-import { CommonModule } from '@angular/common';
+import { DatePipe, DecimalPipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
+import { ConversionService } from '../../services/conversion-service/conversion-service';
+import { VALUTE, VALUTE_FREQUENTI } from '../../valute';
+
+interface RigaListino {
+  valuta: string;
+  tasso: number;
+  valore: number;
+}
 
 @Component({
   selector: 'app-conversion',
-  standalone: true,
-  imports: [CommonModule, FormsModule],
+  imports: [FormsModule, DecimalPipe, DatePipe],
   templateUrl: './conversion.html',
   styleUrl: './conversion.css',
 })
 export class Conversion {
-
-  valute = [
-    'AUD','BGN','BRL','CAD','CHF','CNY','CZK','DKK','EUR','GBP','HKD','HUF',
-    'IDR','ILS','INR','ISK','JPY','KRW','MXN','MYR','NOK','NZD','PHP','PLN',
-    'RON','SEK','SGD','THB','TRY','USD','ZAR'
-  ];
+  valute = VALUTE;
 
   valutaDa = 'EUR';
-  valutaA: string[] = [];
-  amount = 1;
+  valutaA: string[] = ['USD', 'GBP'];
+  amount: number | null = 100;
 
-  risultato: any = null;
+  risultato: RigaListino[] | null = null;
+  dataTassi: string | null = null;
   loading = false;
+  errore: string | null = null;
 
   amountStatica: number | null = null;
   valutaDaStatica: string | null = null;
-  valutaAStatica: string[] | null = null;
 
-  constructor(private conversionService: ConversionService) {
-    console.log("Component creato");
+  constructor(private conversionService: ConversionService) {}
+
+  get puoAggiungere(): boolean {
+    return this.valutaA.length < this.valute.length - 1;
   }
 
-  ngOnInit() {
-    console.log("ngOnInit eseguito");
-  }
-
-  // Aggiunge una nuova valuta alla lista
+  /** Aggiunge la prima valuta libera, partendo dalle più usate. */
   aggiungiValuta() {
-    // Trova la prima valuta non ancora selezionata E diversa da valutaDa
-    const valutaDisponibile = this.valute.find(v => !this.valutaA.includes(v) && v !== this.valutaDa);
-    
-    if (valutaDisponibile) {
-      this.valutaA.push(valutaDisponibile);
-      console.log("Valuta aggiunta:", valutaDisponibile);
-      console.log("Lista attuale:", this.valutaA);
-    }
+    const ordine = [...VALUTE_FREQUENTI, ...this.valute];
+    const libera = ordine.find((v) => !this.valutaA.includes(v) && v !== this.valutaDa);
+    if (libera) this.valutaA.push(libera);
   }
 
-  // Rimuove una valuta dalla lista
   rimuoviValuta(index: number) {
     this.valutaA.splice(index, 1);
-    console.log("Valuta rimossa. Lista attuale:", this.valutaA);
   }
 
-  // Rimuove la valuta "Da" dalle valute "A" se presente
+  /** Se la valuta di partenza è anche tra quelle di arrivo, la toglie. */
   rimuoviValutaDaDaValuteA() {
-    // Se cambio la valuta "Da" e questa è presente nelle valute "A", la rimuovo
-    this.valutaA = this.valutaA.filter(v => v !== this.valutaDa);
-    console.log("Valuta 'Da' cambiata. Valute 'A' aggiornate:", this.valutaA);
+    this.valutaA = this.valutaA.filter((v) => v !== this.valutaDa);
   }
 
-  // Controlla che non ci siano duplicati (opzionale, per sicurezza)
-  controllaValute() {
-    console.log("Valute selezionate:", this.valutaA);
-  }
-
-  // Esegue la conversione
   converti(event: Event) {
     event.preventDefault();
+    this.errore = null;
 
-    console.log("converti() chiamata");
-    console.log("Valori usati:", {
-      amount: this.amount,
-      valutaDa: this.valutaDa,
-      valutaA: this.valutaA
-    });
-
+    if (this.amount === null || this.amount < 0) {
+      this.errore = 'Scrivi un importo pari o maggiore di zero.';
+      return;
+    }
     if (this.valutaA.length === 0) {
-      console.log("Nessuna valuta selezionata");
-      this.risultato = null;
+      this.errore = 'Aggiungi almeno una valuta di arrivo.';
       return;
     }
 
-    // Carica i tassi e poi calcola
+    const amount = this.amount;
+    const da = this.valutaDa;
+    const a = [...this.valutaA];
+
     this.loading = true;
-    this.conversionService.getConversion(this.valutaDa, this.valutaA)
-      .subscribe({
-        next: risposta => {
-          const tassi = risposta.rates;
-          this.risultato = this.valutaA.map(val => ({
-            valuta: val,
-            valore: this.amount * tassi[val]
-          }));
-          this.amountStatica = this.amount;
-          this.valutaDaStatica = this.valutaDa;
-          this.valutaAStatica = [...this.valutaA];
-          this.loading = false;
-        },
-        error: () => { this.loading = false; }
-      });
+    this.conversionService.getConversion(da, a).subscribe({
+      next: (risposta) => {
+        const tassi = risposta.rates;
+        this.risultato = a.map((valuta) => ({
+          valuta,
+          tasso: tassi[valuta],
+          valore: amount * tassi[valuta],
+        }));
+        this.dataTassi = risposta.date ?? null;
+        this.amountStatica = amount;
+        this.valutaDaStatica = da;
+        this.loading = false;
+      },
+      error: () => {
+        this.loading = false;
+        this.errore = 'Non riesco a raggiungere il servizio dei tassi. Controlla la connessione e riprova.';
+      },
+    });
   }
 }

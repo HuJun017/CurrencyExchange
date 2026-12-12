@@ -1,41 +1,25 @@
-<!-- app.html -->
+<a class="skip" href="#contenuto">Vai al contenuto</a>
 
-<header>
-  <div class="container">
-    <div class="header-title">&#x1f4b1; Currency Exchange</div>
-    <div class="header-subtitle">Converti valute in tempo reale con i tassi più aggiornati</div>
+<header class="masthead">
+  <div class="masthead-inner">
+    <a class="wordmark" routerLink="/conversion">Cambio</a>
+    <p class="masthead-note">Tassi di riferimento della Banca centrale europea</p>
   </div>
+  <nav class="tabs" aria-label="Sezioni">
+    <a routerLink="/conversion" routerLinkActive="is-active" ariaCurrentWhenActive="page">Converti</a>
+    <a routerLink="/storico" routerLinkActive="is-active" ariaCurrentWhenActive="page">A una data</a>
+    <a routerLink="/grafico" routerLinkActive="is-active" ariaCurrentWhenActive="page">Andamento</a>
+  </nav>
 </header>
 
-<nav class="main-nav">
-  <ul class="nav-list">
-    <li>
-      <a class="nav-link" routerLink="/conversion" routerLinkActive="active">
-        <i class="bi bi-currency-exchange"></i> Conversione
-      </a>
-    </li>
-    <li>
-      <a class="nav-link" routerLink="/storico" routerLinkActive="active">
-        <i class="bi bi-calendar3"></i> Storico
-      </a>
-    </li>
-    <li>
-      <a class="nav-link" routerLink="/grafico" routerLinkActive="active">
-        <i class="bi bi-graph-up-arrow"></i> Grafico
-      </a>
-    </li>
-  </ul>
-</nav>
-
-<main class="container">
-  <router-outlet></router-outlet>
+<main id="contenuto" tabindex="-1" [class.is-wide]="isWide()">
+  <router-outlet (activate)="onActivate()"></router-outlet>
 </main>
 
-<footer>
-  <div class="container">
-    <p>
-      <i class="bi bi-shield-check"></i>
-      &copy; 2025 CurrencyEx &mdash; Powered by <a href="https://www.frankfurter.dev" target="_blank" style="color:rgba(255,255,255,0.6)">Frankfurter API</a>
-    </p>
-  </div>
+<footer class="colophon">
+  <p>
+    Dati da <a href="https://www.frankfurter.dev" target="_blank" rel="noopener">Frankfurter</a>,
+    che riprende i tassi pubblicati dalla BCE nei giorni lavorativi verso le 16:00. Sono tassi di
+    riferimento: banche e cambiavalute applicano un margine.
+  </p>
 </footer>

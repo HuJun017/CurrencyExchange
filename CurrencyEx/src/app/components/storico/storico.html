@@ -1,132 +1,89 @@
-<!-- storico.html -->
+<header class="page-head">
+  <h1>Cambio a una data</h1>
+  <p>Quanto valeva un importo in un giorno preciso, dal 4 gennaio 1999 a oggi.</p>
+</header>
 
-<div class="card">
-  <div class="card-header">
-    <h2>
-      <i class="bi bi-clock-history"></i>
-      Conversione Storica
-    </h2>
+<form class="sheet" (submit)="converti($event)" novalidate>
+  <div class="field">
+    <label for="sto-amount">Importo</label>
+    <input
+      id="sto-amount"
+      class="input input-amount"
+      type="number"
+      inputmode="decimal"
+      name="amount"
+      min="0"
+      step="0.01"
+      [(ngModel)]="amount"
+      required>
   </div>
 
-  <div class="card-body">
-
-    <div class="alert alert-info">
-      <i class="bi bi-info-circle-fill"></i>
-      Seleziona una data per visualizzare i tassi di cambio storici ufficiali.
+  <div class="pair">
+    <div class="field">
+      <label for="sto-from">Da</label>
+      <select id="sto-from" class="input" name="from" [(ngModel)]="valutaDa">
+        @for (v of valute; track v) {
+          <option [value]="v">{{ v }}</option>
+        }
+      </select>
     </div>
-
-    <!-- Spinner loading -->
-    <div *ngIf="loading" class="loading-overlay">
-      <div class="spinner"></div>
-      <span>Caricamento tassi storici&hellip;</span>
-    </div>
-
-    <form *ngIf="!loading" (submit)="converti($event)">
-
-      <!-- Valuta di partenza -->
-      <div class="mb-4">
-        <label class="form-label">
-          <i class="bi bi-cash-coin text-primary"></i>
-          Valuta di partenza
-        </label>
-        <select
-          class="form-select form-select-lg"
-          name="from"
-          [(ngModel)]="valutaDa"
-          (change)="caricaTassi()">
-          <option *ngFor="let v of valute" [value]="v">{{ v }}</option>
-        </select>
-      </div>
-
-      <!-- Valuta di destinazione -->
-      <div class="mb-4">
-        <label class="form-label">
-          <i class="bi bi-box-arrow-right text-success"></i>
-          Valuta di destinazione
-        </label>
-        <select
-          class="form-select form-select-lg"
-          name="to"
-          [(ngModel)]="valutaA">
-          <option *ngFor="let v of valute" [value]="v">{{ v }}</option>
-        </select>
-      </div>
-
-      <!-- Importo -->
-      <div class="mb-4">
-        <label class="form-label">
-          <i class="bi bi-calculator text-info"></i>
-          Importo da convertire
-        </label>
-        <input
-          type="number"
-          class="form-control form-control-lg"
-          name="amount"
-          [(ngModel)]="amount"
-          placeholder="Es. 100"
-          min="0"
-          step="0.01"
-          required>
-      </div>
-
-      <!-- Data -->
-      <div class="mb-4">
-        <label class="form-label">
-          <i class="bi bi-calendar-event text-warning"></i>
-          Data storica
-        </label>
-        <input
-          type="text"
-          appDatepicker
-          appDatepickerMin="1999-01-04"
-          [appDatepickerMax]="oggi"
-          class="form-control form-control-lg"
-          name="date"
-          [(ngModel)]="DataAnno"
-          (change)="caricaTassi()"
-          required>
-        <small class="form-text text-muted" style="margin-top:0.4rem; display:block;">
-          <i class="bi bi-lightbulb"></i>
-          I dati sono disponibili dal 4 gennaio 1999.
-        </small>
-      </div>
-
-      <!-- Bottone -->
-      <div class="d-grid">
-        <button type="submit" class="btn btn-primary btn-lg">
-          <i class="bi bi-search"></i>
-          Cerca Tasso Storico
-        </button>
-      </div>
-    </form>
-
-    <!-- RISULTATO -->
-    <div *ngIf="risultato !== null && !loading" class="result-box">
-      <h3>
-        <i class="bi bi-check-circle-fill"></i>
-        Risultato Storico
-      </h3>
-      <div style="background:white; border-radius:12px; border:1.5px solid #d1fae5; padding:1.5rem;">
-        <div class="row align-items-center text-center g-3">
-          <div class="col-5">
-            <span class="badge bg-primary fs-6 mb-2">{{ valutaDaStatica }}</span>
-            <div class="result-value">{{ amountStatica }}</div>
-          </div>
-          <div class="col-2">
-            <i class="bi bi-arrow-right fs-1 text-primary" style="animation: arrowPulse 1.2s ease-in-out infinite;"></i>
-          </div>
-          <div class="col-5">
-            <span class="badge bg-success fs-6 mb-2">{{ valutaAStatica }}</span>
-            <div class="result-value text-success">{{ risultato | number:'1.2-2' }}</div>
-          </div>
-        </div>
-        <hr style="border-color:#d1fae5; margin:1.25rem 0 0.9rem;">
-        <p class="text-center text-muted mb-0" style="font-size:0.9rem;">
-          <i class="bi bi-calendar-check"></i>
-          Tasso valido per: <strong>{{ DataAnno }}</strong>
-        </p>
-      </div>
+    <button type="button" class="btn-icon" aria-label="Scambia le due valute" (click)="scambia()">
+      <i class="bi bi-arrow-left-right" aria-hidden="true"></i>
+    </button>
+    <div class="field">
+      <label for="sto-to">A</label>
+      <select id="sto-to" class="input" name="to" [(ngModel)]="valutaA">
+        @for (v of valute; track v) {
+          <option [value]="v">{{ v }}</option>
+        }
+      </select>
     </div>
   </div>
-</div>
 
+  <div class="field">
+    <label for="sto-date">Data</label>
+    <input
+      id="sto-date"
+      type="text"
+      appDatepicker
+      [appDatepickerMin]="primaData"
+      [appDatepickerMax]="oggi"
+      class="input"
+      name="date"
+      placeholder="AAAA-MM-GG"
+      aria-describedby="sto-date-hint"
+      [(ngModel)]="DataAnno"
+      required>
+    <p id="sto-date-hint" class="hint">Nei fine settimana e nei festivi vale l'ultimo tasso pubblicato.</p>
+  </div>
+
+  @if (errore) {
+    <p class="notice" role="alert">{{ errore }}</p>
+  }
+
+  <button type="submit" class="btn btn-primary" [disabled]="loading">
+    {{ loading ? 'Cerco il tasso…' : 'Trova il cambio' }}
+  </button>
+</form>
+
+@if (risultato !== null && !loading) {
+  <section class="listino" aria-live="polite" aria-label="Cambio alla data scelta">
+    <header class="listino-head">
+      <p class="listino-base">{{ amountStatica | number: '1.2-2' }} {{ valutaDaStatica }}</p>
+      <p class="listino-date">Tasso BCE del {{ dataEffettiva | date: 'd MMMM y' }}</p>
+    </header>
+    <ol class="listino-rows">
+      <li class="listino-row">
+        <span class="listino-code">{{ valutaAStatica }}</span>
+        <span class="listino-leader" aria-hidden="true"></span>
+        <span class="listino-amount">{{ risultato | number: '1.2-2' }}</span>
+        <span class="listino-rate">1 {{ valutaDaStatica }} = {{ tasso | number: '1.4-4' }} {{ valutaAStatica }}</span>
+      </li>
+    </ol>
+    @if (dataEffettiva !== dataRichiesta) {
+      <p class="listino-note">
+        Il {{ dataRichiesta | date: 'd MMMM y' }} la BCE non ha pubblicato tassi: è mostrato l'ultimo disponibile.
+      </p>
+    }
+  </section>
+}

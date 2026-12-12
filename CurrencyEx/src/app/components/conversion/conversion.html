@@ -1,130 +1,100 @@
-<!-- conversion.html -->
+<header class="page-head">
+  <h1>Converti</h1>
+  <p>Un importo in una o più valute, ai tassi BCE più recenti.</p>
+</header>
 
-<div class="card">
-  <div class="card-header">
-    <h2>
-      <i class="bi bi-arrow-left-right"></i>
-      Convertitore di Valute
-    </h2>
+<form class="sheet" (submit)="converti($event)" novalidate>
+  <div class="field">
+    <label for="conv-amount">Importo</label>
+    <div class="amount-group">
+      <input
+        id="conv-amount"
+        class="input input-amount"
+        type="number"
+        inputmode="decimal"
+        name="amount"
+        min="0"
+        step="0.01"
+        [(ngModel)]="amount"
+        required>
+      <select
+        class="input"
+        name="from"
+        aria-label="Valuta di partenza"
+        [ngModel]="valutaDa"
+        (ngModelChange)="valutaDa = $event; rimuoviValutaDaDaValuteA()">
+        @for (v of valute; track v) {
+          <option [value]="v">{{ v }}</option>
+        }
+      </select>
+    </div>
   </div>
 
-  <div class="card-body">
+  <fieldset class="field">
+    <legend>Converti in</legend>
 
-    <!-- Spinner loading -->
-    <div *ngIf="loading" class="loading-overlay">
-      <div class="spinner"></div>
-      <span>Recupero tassi in corso&hellip;</span>
-    </div>
+    @if (valutaA.length === 0) {
+      <p class="hint">Nessuna valuta di arrivo. Aggiungine una per convertire.</p>
+    }
 
-    <form *ngIf="!loading" (submit)="converti($event)">
-
-      <!-- Valuta di partenza -->
-      <div class="mb-4">
-        <label class="form-label">
-          <i class="bi bi-cash-coin text-primary"></i>
-          Valuta di partenza
-        </label>
-        <select
-          class="form-select form-select-lg"
-          name="from"
-          [(ngModel)]="valutaDa"
-          (change)="rimuoviValutaDaDaValuteA()">
-          <option *ngFor="let v of valute" [value]="v">{{ v }}</option>
-        </select>
-      </div>
-
-      <!-- Importo -->
-      <div class="mb-4">
-        <label class="form-label">
-          <i class="bi bi-calculator text-success"></i>
-          Importo da convertire
-        </label>
-        <input
-          type="number"
-          class="form-control form-control-lg"
-          name="amount"
-          [(ngModel)]="amount"
-          placeholder="Es. 100"
-          min="0"
-          step="0.01"
-          required>
-      </div>
-
-      <!-- Valute di destinazione -->
-      <div class="mb-4">
-        <label class="form-label">
-          <i class="bi bi-box-arrow-right text-info"></i>
-          Valute di conversione
-        </label>
-
-        <div *ngIf="valutaA.length === 0" class="alert alert-info">
-          <i class="bi bi-info-circle-fill"></i>
-          Aggiungi almeno una valuta di destinazione per convertire.
-        </div>
-
-        <div *ngFor="let valuta of valutaA; let i = index" class="currency-item">
-          <div class="flex-grow-1">
-            <select
-              class="form-select"
-              [(ngModel)]="valutaA[i]"
-              [name]="'valuta-' + i"
-              (change)="controllaValute()">
+    <ul class="target-list">
+      @for (valuta of valutaA; track $index; let i = $index) {
+        <li class="target-row">
+          <select
+            class="input"
+            [name]="'valuta-' + i"
+            [attr.aria-label]="'Valuta di arrivo ' + (i + 1)"
+            [(ngModel)]="valutaA[i]">
+            @for (v of valute; track v) {
               <option
-                *ngFor="let v of valute"
                 [value]="v"
-                [disabled]="(valutaA.includes(v) && valutaA[i] !== v) || v === valutaDa">
-                {{ v }}
-              </option>
-            </select>
-          </div>
+                [disabled]="(valutaA.includes(v) && valutaA[i] !== v) || v === valutaDa">{{ v }}</option>
+            }
+          </select>
           <button
             type="button"
-            class="btn btn-danger btn-sm"
+            class="btn-icon"
+            [attr.aria-label]="'Togli ' + valuta"
             (click)="rimuoviValuta(i)">
-            <i class="bi bi-trash"></i>
+            <i class="bi bi-x-lg" aria-hidden="true"></i>
           </button>
-        </div>
+        </li>
+      }
+    </ul>
 
-        <button
-          type="button"
-          class="btn btn-outline-primary mt-2 w-100"
-          (click)="aggiungiValuta()"
-          [disabled]="valutaA.length >= valute.length - 1">
-          <i class="bi bi-plus-circle"></i>
-          Aggiungi valuta
-        </button>
-      </div>
+    @if (puoAggiungere) {
+      <button type="button" class="btn btn-quiet" (click)="aggiungiValuta()">
+        Aggiungi valuta
+      </button>
+    }
+  </fieldset>
 
-      <!-- Bottone conversione -->
-      <div class="d-grid">
-        <button
-          type="submit"
-          class="btn btn-primary btn-lg"
-          [disabled]="valutaA.length === 0">
-          <i class="bi bi-arrow-repeat"></i>
-          Converti Ora
-        </button>
-      </div>
-    </form>
+  @if (errore) {
+    <p class="notice" role="alert">{{ errore }}</p>
+  }
 
-    <!-- RISULTATO -->
-    <div *ngIf="risultato !== null && !loading" class="result-box">
-      <h3>
-        <i class="bi bi-check-circle-fill"></i>
-        Risultato della Conversione
-      </h3>
-      <p class="mb-3" style="color:#065f46;">
-        <span class="result-value">{{ amountStatica }}</span>
-        <span style="font-size:1.1rem; font-weight:600;"> {{ valutaDaStatica }}</span>
-        <span style="color:#64748b;"> &nbsp;=</span>
-      </p>
-      <div>
-        <div *ngFor="let r of risultato" class="result-item">
-          <span class="badge bg-primary">{{ r.valuta }}</span>
-          <strong class="fs-5 text-success">{{ r.valore.toFixed(2) }}</strong>
-        </div>
-      </div>
-    </div>
+  <button type="submit" class="btn btn-primary" [disabled]="loading || valutaA.length === 0">
+    {{ loading ? 'Converto…' : 'Converti' }}
+  </button>
+</form>
 
-  </div>
-</div>
+@if (risultato && !loading) {
+  <section class="listino" aria-live="polite" aria-label="Risultato della conversione">
+    <header class="listino-head">
+      <p class="listino-base">{{ amountStatica | number: '1.2-2' }} {{ valutaDaStatica }}</p>
+      @if (dataTassi) {
+        <p class="listino-date">Tassi BCE del {{ dataTassi | date: 'd MMMM y' }}</p>
+      }
+    </header>
+    <ol class="listino-rows">
+      @for (r of risultato; track r.valuta) {
+        <li class="listino-row">
+          <span class="listino-code">{{ r.valuta }}</span>
+          <span class="listino-leader" aria-hidden="true"></span>
+          <span class="listino-amount">{{ r.valore | number: '1.2-2' }}</span>
+          <span class="listino-rate">1 {{ valutaDaStatica }} = {{ r.tasso | number: '1.4-4' }} {{ r.valuta }}</span>
+        </li>
+      }
+    </ol>
+  </section>
+}
